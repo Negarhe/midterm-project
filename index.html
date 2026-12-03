@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>هوای شهر من</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">بادنما</p>
+        <h1>هوای شهر من</h1>
+        <p class="lead">
+          نام شهر را بنویسید تا وضعیت همین لحظه و پیش‌بینی هفت روز آینده را ببینید.
+        </p>
+      </header>
+
+      <form id="search-form" class="search" autocomplete="off">
+        <label for="city">نام شهر</label>
+        <div class="search-row">
+          <input
+            id="city"
+            name="city"
+            type="search"
+            placeholder="مثلاً تبریز، رشت یا شیراز"
+            enterkeyhint="search"
+            required
+          />
+          <button id="search-button" type="submit">جستجو</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status" hidden></p>
+      <div id="places" class="places" hidden></div>
+
+      <section id="weather" class="weather" aria-live="polite">
+        <div class="empty">
+          <p>هنوز شهری انتخاب نشده است.</p>
+          <p>نام شهر را فارسی یا انگلیسی وارد کنید.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
