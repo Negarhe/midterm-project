@@ -6,6 +6,8 @@ const FORECAST_QUERY =
   "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
   "&timezone=auto&forecast_days=7";
 
+const CACHE_MAX_AGE_MS = 30 * 60 * 1000;
+
 const WEATHER_GROUPS = [
   { codes: [0], label: "صاف", icon: iconClear },
   { codes: [1, 2], label: "کمی ابری", icon: iconPartly },
@@ -103,6 +105,14 @@ async function loadForecast(place) {
   forecastController = new AbortController();
   activePlaceId = place.id;
   if (places.length > 1) renderPlaces(places);
+
+  const cached = readFreshCache(place);
+  if (cached) {
+    showForecast(place, cached.data, cached.savedAt);
+    hideStatus();
+    return;
+  }
+
   setBusy(true);
   showStatus(`در حال دریافت هوای ${place.name}…`, "info");
 
@@ -116,9 +126,8 @@ async function loadForecast(place) {
     }
 
     const data = await response.json();
-    weatherBox.innerHTML = renderWeather(place, data);
-    // رنگ روز و شب فقط با گذاشتن یا برداشتن همین کلاس روی کارت عوض می‌شود.
-    weatherBox.querySelector(".current").classList.toggle("night", data.current?.is_day === 0);
+    writeCache(place, data);
+    showForecast(place, data);
     hideStatus();
   } catch (error) {
     if (error.name === "AbortError") return;
@@ -127,6 +136,46 @@ async function loadForecast(place) {
   } finally {
     if (!forecastController.signal.aborted) setBusy(false);
   }
+}
+
+function showForecast(place, data, savedAt) {
+  weatherBox.innerHTML = renderWeather(place, data, savedAt);
+  // رنگ روز و شب فقط با گذاشتن یا برداشتن همین کلاس روی کارت عوض می‌شود.
+  weatherBox.querySelector(".current").classList.toggle("night", data.current?.is_day === 0);
+}
+
+function cacheKey(place) {
+  const latitude = Number(place.latitude).toFixed(4);
+  const longitude = Number(place.longitude).toFixed(4);
+  return `weather:${latitude},${longitude}`;
+}
+
+function readFreshCache(place) {
+  try {
+    const raw = localStorage.getItem(cacheKey(place));
+    if (!raw) return null;
+    const stored = JSON.parse(raw);
+    if (!stored || typeof stored.savedAt !== "number" || !stored.data) return null;
+    const age = Date.now() - stored.savedAt;
+    if (age < 0 || age >= CACHE_MAX_AGE_MS) return null;
+    return stored;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(place, data) {
+  try {
+    localStorage.setItem(cacheKey(place), JSON.stringify({ savedAt: Date.now(), data }));
+  } catch {
+    // اگر مرورگر ذخیره را نپذیرد، همان دادهٔ تازه نشان داده می‌شود.
+  }
+}
+
+function cacheNote(savedAt) {
+  const minutes = Math.floor((Date.now() - savedAt) / 60000);
+  const when = minutes < 1 ? "کمتر از یک دقیقه پیش" : `${formatNumber(minutes)} دقیقه پیش`;
+  return `این داده از حافظهٔ موقت آمده و ${when} گرفته شده است.`;
 }
 
 function renderPlaces(list) {
@@ -153,12 +202,14 @@ function clearPlaceList() {
   placesBox.innerHTML = "";
 }
 
-function renderWeather(place, data) {
+function renderWeather(place, data, savedAt) {
   const current = data.current;
   const units = data.current_units;
   const weather = weatherFor(current.weather_code);
+  const note = savedAt ? `<p class="cache-note">${cacheNote(savedAt)}</p>` : "";
 
   return `
+    ${note}
     <article class="current">
       <div class="current-main">
         <div class="glyph" aria-hidden="true">${weather.icon}</div>

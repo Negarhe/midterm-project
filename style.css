@@ -182,6 +182,14 @@ button,
   margin-top: 22px;
 }
 
+.cache-note {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  line-height: 1.8;
+  background: color-mix(in srgb, var(--card) 78%, var(--accent));
+  border-radius: 12px;
+}
+
 .empty {
   padding: 28px;
   background: var(--card);
