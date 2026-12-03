@@ -89,15 +89,24 @@ async function searchCity(rawName) {
 
     // سرویس در صورت پیدا نشدن شهر باز هم کد ۲۰۰ می‌دهد، ولی فیلد results را نمی‌فرستد.
     if (!Array.isArray(data.results) || data.results.length === 0) {
-      showStatus("شهری با این نام پیدا نشد.", "error");
-      showEmpty("شهری با این نام پیدا نشد.");
+      clearPlaceList();
+      showStatus("شهری با این نام پیدا نشد", "error");
+      showEmpty("شهری با این نام پیدا نشد");
       return;
     }
 
     places = data.results;
-    renderPlaces(places);
     hideStatus();
-    await loadForecast(places[0]);
+
+    if (places.length === 1) {
+      clearPlaceList();
+      await loadForecast(places[0]);
+      return;
+    }
+
+    activePlaceId = null;
+    renderPlaces(places);
+    weatherBox.innerHTML = "";
   } catch (error) {
     if (error.name === "AbortError") return;
     showStatus("ارتباط با سرویس هوا برقرار نشد. دوباره تلاش کنید.", "error");
@@ -111,7 +120,7 @@ async function loadForecast(place) {
   forecastController?.abort();
   forecastController = new AbortController();
   activePlaceId = place.id;
-  renderPlaces(places);
+  if (places.length > 1) renderPlaces(places);
   setBusy(true);
   showStatus(`در حال دریافت هوای ${place.name}…`, "info");
 
@@ -125,8 +134,9 @@ async function loadForecast(place) {
     }
 
     const data = await response.json();
-    document.body.classList.toggle("night", data.current?.is_day === 0);
     weatherBox.innerHTML = renderWeather(place, data);
+    // رنگ روز و شب فقط با گذاشتن یا برداشتن همین کلاس روی کارت عوض می‌شود.
+    weatherBox.querySelector(".current").classList.toggle("night", data.current?.is_day === 0);
     hideStatus();
   } catch (error) {
     if (error.name === "AbortError") return;
@@ -139,25 +149,32 @@ async function loadForecast(place) {
 
 function renderPlaces(list) {
   placesBox.hidden = false;
-  placesBox.innerHTML = list
+  const cards = list
     .map((place) => {
       const active = place.id === activePlaceId ? " active" : "";
-      const region = [place.admin1, place.country].filter(Boolean).join("، ");
       return `<button class="place${active}" type="button" data-id="${place.id}">
-        <span>${escapeHtml(place.name)}</span>
-        <small>${escapeHtml(region)}</small>
+        <span class="place-city">${escapeHtml(place.name)}</span>
+        <small>${escapeHtml(place.admin1 || "—")}</small>
+        <small>${escapeHtml(place.country || "—")}</small>
       </button>`;
     })
     .join("");
+
+  placesBox.innerHTML = `
+    <p class="places-hint">چند شهر با این نام پیدا شد. یکی را انتخاب کنید.</p>
+    <div class="place-list">${cards}</div>
+  `;
+}
+
+function clearPlaceList() {
+  placesBox.hidden = true;
+  placesBox.innerHTML = "";
 }
 
 function renderWeather(place, data) {
   const current = data.current;
   const units = data.current_units;
   const description = weatherText(current.weather_code);
-  const when = formatStamp(current.time);
-  const region = [place.admin1, place.country].filter(Boolean).join("، ");
-  const dayState = current.is_day === 1 ? "روز" : "شب";
 
   return `
     <article class="current">
@@ -165,17 +182,15 @@ function renderWeather(place, data) {
         <div class="glyph" aria-hidden="true">${weatherIcon(current.weather_code, current.is_day)}</div>
         <div class="current-copy">
           <h2 class="place-name">${escapeHtml(place.name)}</h2>
-          <p class="place-meta">${escapeHtml(region)}</p>
-          <p class="updated">${when} · ${dayState}</p>
+          <p class="place-meta">${escapeHtml(place.country || "")}</p>
           <p class="condition">${description}</p>
         </div>
-          <p class="temp">${formatMeasure(current.temperature_2m, units.temperature_2m, 1)}</p>
+        <p class="temp">${formatMeasure(current.temperature_2m, units.temperature_2m, 1)}</p>
       </div>
       <dl class="stats">
         <div><dt>دمای احساس‌شده</dt><dd>${formatMeasure(current.apparent_temperature, units.apparent_temperature, 1)}</dd></div>
         <div><dt>رطوبت</dt><dd>${formatMeasure(current.relative_humidity_2m, units.relative_humidity_2m)}</dd></div>
         <div><dt>سرعت باد</dt><dd>${formatMeasure(current.wind_speed_10m, units.wind_speed_10m, 1)}</dd></div>
-        <div><dt>وضعیت</dt><dd>${dayState}</dd></div>
       </dl>
     </article>
     <section class="forecast">
@@ -190,20 +205,14 @@ function renderDays(daily, units) {
   return daily.time
     .map((date, index) => {
       const code = daily.weather_code[index];
-      const rain = daily.precipitation_probability_max[index] ?? 0;
       const title = index === 0 ? "امروز" : weekdayName(date);
       return `
         <article class="day${index === 0 ? " is-today" : ""}">
-          <p class="day-name">${title}</p>
-          <p class="day-date">${formatDayDate(date)}</p>
+          <h3 class="day-name">${title}</h3>
           <div class="day-icon" aria-hidden="true">${weatherIcon(code, 1)}</div>
-          <p class="day-condition">${weatherText(code)}</p>
-          <p class="high">${formatMeasure(daily.temperature_2m_max[index], "°", 1)}</p>
-          <p class="low">${formatMeasure(daily.temperature_2m_min[index], "°", 1)}</p>
-          <div class="rain">
-            <div class="rain-label"><span>بارش</span>${formatMeasure(rain, units.precipitation_probability_max)}</div>
-            <div class="rain-track"><span style="width: ${clamp(rain, 0, 100)}%"></span></div>
-          </div>
+          <p class="high"><span>بیشترین</span>${formatMeasure(daily.temperature_2m_max[index], units.temperature_2m_max, 1)}</p>
+          <p class="low"><span>کمترین</span>${formatMeasure(daily.temperature_2m_min[index], units.temperature_2m_min, 1)}</p>
+          <p class="rain-label"><span>بارش</span>${formatMeasure(daily.precipitation_probability_max[index], units.precipitation_probability_max)}</p>
         </article>
       `;
     })
@@ -275,25 +284,8 @@ function iconStorm() {
   return `<svg viewBox="0 0 64 64"><path fill="#6d7c90" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><path fill="#e39b2b" d="M34 32l-8 12h7l-3 10 12-14h-7z"/></svg>`;
 }
 
-function formatStamp(iso) {
-  if (!iso || !iso.includes("T")) return "";
-  const [datePart, timePart] = iso.split("T");
-  const [hour, minute] = timePart.split(":");
-  const clock = `${pad2(hour)}:${pad2(minute)}`;
-  return `${formatDayDate(datePart, true)} · ${clock}`;
-}
-
-function formatDayDate(isoDate, withMonthLong) {
-  const date = new Date(`${isoDate}T12:00:00`);
-  return date.toLocaleDateString("fa-IR", {
-    day: "numeric",
-    month: withMonthLong ? "long" : "short",
-  });
-}
-
 function weekdayName(isoDate) {
-  const date = new Date(`${isoDate}T12:00:00`);
-  return date.toLocaleDateString("fa-IR", { weekday: "long" });
+  return new Date(isoDate).toLocaleDateString("fa-IR", { weekday: "long" });
 }
 
 function formatNumber(value, digits = 0) {
@@ -309,14 +301,6 @@ function formatMeasure(value, unit, digits = 0) {
   const safeUnit = escapeHtml(unit ?? "");
   const tight = safeUnit.startsWith("°") || safeUnit === "%" || safeUnit === "٪";
   return `<span class="measure${tight ? " is-tight" : ""}"><span class="measure-value">${number}</span><span class="measure-unit" dir="ltr">${safeUnit}</span></span>`;
-}
-
-function pad2(value) {
-  return Number(value).toLocaleString("fa-IR", { minimumIntegerDigits: 2 });
-}
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, Number(value) || 0));
 }
 
 function escapeHtml(value) {
