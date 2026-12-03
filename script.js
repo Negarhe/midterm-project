@@ -6,36 +6,18 @@ const FORECAST_QUERY =
   "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
   "&timezone=auto&forecast_days=7";
 
-const WEATHER_TEXT = {
-  0: "آسمان صاف",
-  1: "عمدتاً صاف",
-  2: "نیمه‌ابری",
-  3: "ابری",
-  45: "مه",
-  48: "مه یخ‌زده",
-  51: "نم‌نم باران",
-  53: "باران ریز",
-  55: "باران ریز شدید",
-  56: "باران ریز یخ‌زده",
-  57: "باران ریز یخ‌زده شدید",
-  61: "باران ملایم",
-  63: "باران",
-  65: "باران شدید",
-  66: "باران یخ‌زده",
-  67: "باران یخ‌زده شدید",
-  71: "برف ملایم",
-  73: "برف",
-  75: "برف شدید",
-  77: "دانه برف",
-  80: "رگبار ملایم",
-  81: "رگبار",
-  82: "رگبار شدید",
-  85: "رگبار برف",
-  86: "رگبار برف شدید",
-  95: "رعد و برق",
-  96: "رعد و برق با تگرگ",
-  99: "رعد و برق با تگرگ شدید",
-};
+const WEATHER_GROUPS = [
+  { codes: [0], label: "صاف", icon: iconClear },
+  { codes: [1, 2], label: "کمی ابری", icon: iconPartly },
+  { codes: [3], label: "ابری", icon: iconCloud },
+  { codes: [45, 48], label: "مه", icon: iconFog },
+  { codes: [51, 53, 55, 56, 57], label: "نم نم باران", icon: iconDrizzle },
+  { codes: [61, 63, 65, 66, 67], label: "باران", icon: iconRain },
+  { codes: [71, 73, 75, 77], label: "برف", icon: iconSnow },
+  { codes: [80, 81, 82], label: "رگبار باران", icon: iconShowers },
+  { codes: [85, 86], label: "رگبار برف", icon: iconSnowShowers },
+  { codes: [95, 96, 99], label: "رعد و برق", icon: iconStorm },
+];
 
 const form = document.querySelector("#search-form");
 const cityInput = document.querySelector("#city");
@@ -174,16 +156,16 @@ function clearPlaceList() {
 function renderWeather(place, data) {
   const current = data.current;
   const units = data.current_units;
-  const description = weatherText(current.weather_code);
+  const weather = weatherFor(current.weather_code);
 
   return `
     <article class="current">
       <div class="current-main">
-        <div class="glyph" aria-hidden="true">${weatherIcon(current.weather_code, current.is_day)}</div>
+        <div class="glyph" aria-hidden="true">${weather.icon}</div>
         <div class="current-copy">
           <h2 class="place-name">${escapeHtml(place.name)}</h2>
           <p class="place-meta">${escapeHtml(place.country || "")}</p>
-          <p class="condition">${description}</p>
+          <p class="condition">${weather.label}</p>
         </div>
         <p class="temp">${formatMeasure(current.temperature_2m, units.temperature_2m, 1)}</p>
       </div>
@@ -204,12 +186,12 @@ function renderDays(daily, units) {
   // بخش daily آرایه‌ای از روزها نیست؛ هر فیلد یک آرایه است و اندیس مشترک، یک روز را می‌سازد.
   return daily.time
     .map((date, index) => {
-      const code = daily.weather_code[index];
+      const weather = weatherFor(daily.weather_code[index]);
       const title = index === 0 ? "امروز" : weekdayName(date);
       return `
         <article class="day${index === 0 ? " is-today" : ""}">
           <h3 class="day-name">${title}</h3>
-          <div class="day-icon" aria-hidden="true">${weatherIcon(code, 1)}</div>
+          <div class="day-icon" aria-hidden="true">${weather.icon}</div>
           <p class="high"><span>بیشترین</span>${formatMeasure(daily.temperature_2m_max[index], units.temperature_2m_max, 1)}</p>
           <p class="low"><span>کمترین</span>${formatMeasure(daily.temperature_2m_min[index], units.temperature_2m_min, 1)}</p>
           <p class="rain-label"><span>بارش</span>${formatMeasure(daily.precipitation_probability_max[index], units.precipitation_probability_max)}</p>
@@ -219,49 +201,18 @@ function renderDays(daily, units) {
     .join("");
 }
 
-function weatherText(code) {
-  return WEATHER_TEXT[code] || "وضعیت نامشخص";
+function weatherFor(code) {
+  const group = WEATHER_GROUPS.find((item) => item.codes.includes(Number(code)));
+  if (!group) return { label: "نامشخص", icon: iconUnknown() };
+  return { label: group.label, icon: group.icon() };
 }
 
-function weatherIcon(code, isDay) {
-  const kind = iconKind(code, isDay);
-  const icons = {
-    sun: iconSun(),
-    moon: iconMoon(),
-    partly: iconPartly(isDay !== 0),
-    cloud: iconCloud(),
-    fog: iconFog(),
-    rain: iconRain(),
-    snow: iconSnow(),
-    storm: iconStorm(),
-  };
-  return icons[kind] || iconCloud();
-}
-
-function iconKind(code, isDay) {
-  if (code === 0 || code === 1) return isDay === 0 ? "moon" : "sun";
-  if (code === 2) return "partly";
-  if (code === 3) return "cloud";
-  if (code === 45 || code === 48) return "fog";
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
-  if (code >= 95) return "storm";
-  return "cloud";
-}
-
-function iconSun() {
+function iconClear() {
   return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="11" fill="#e39b2b"/><g stroke="#e39b2b" stroke-width="3" stroke-linecap="round"><path d="M32 8v7M32 49v7M8 32h7M49 32h7M14.5 14.5l5 5M44.5 44.5l5 5M49.5 14.5l-5 5M19.5 44.5l-5 5"/></g></svg>`;
 }
 
-function iconMoon() {
-  return `<svg viewBox="0 0 64 64"><path fill="#d7e2f2" d="M36 10a18 18 0 1 0 16 26 16 16 0 1 1-16-26z"/></svg>`;
-}
-
-function iconPartly(day) {
-  const orb = day
-    ? `<circle cx="24" cy="22" r="9" fill="#e39b2b"/>`
-    : `<path fill="#d7e2f2" d="M28 12a12 12 0 1 0 10 18 11 11 0 1 1-10-18z"/>`;
-  return `<svg viewBox="0 0 64 64">${orb}<path fill="#8ea0b5" d="M22 40h26a10 10 0 0 0 1-20 14 14 0 0 0-27 4 8 8 0 0 0 0 16z"/></svg>`;
+function iconPartly() {
+  return `<svg viewBox="0 0 64 64"><circle cx="24" cy="22" r="9" fill="#e39b2b"/><path fill="#8ea0b5" d="M22 40h26a10 10 0 0 0 1-20 14 14 0 0 0-27 4 8 8 0 0 0 0 16z"/></svg>`;
 }
 
 function iconCloud() {
@@ -272,16 +223,32 @@ function iconFog() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M18 30h28a10 10 0 0 0 1-20 14 14 0 0 0-27 4 8 8 0 0 0-2 16z"/><g stroke="#8ea0b5" stroke-width="3" stroke-linecap="round"><path d="M14 40h36M18 48h28M22 56h20"/></g></svg>`;
 }
 
+function iconDrizzle() {
+  return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 34h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#7eafd0" stroke-width="2.5" stroke-linecap="round"><path d="M24 42v5M34 44v5M44 42v5"/></g></svg>`;
+}
+
 function iconRain() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 34h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#3d7ea6" stroke-width="3" stroke-linecap="round"><path d="M24 40l-3 8M34 40l-3 8M44 40l-3 8"/></g></svg>`;
+}
+
+function iconShowers() {
+  return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#2f6f98" stroke-width="3.5" stroke-linecap="round"><path d="M20 40l-4 10M32 40l-4 10M44 40l-4 10"/></g></svg>`;
 }
 
 function iconSnow() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g fill="#7f97c4"><circle cx="24" cy="44" r="2.2"/><circle cx="34" cy="50" r="2.2"/><circle cx="44" cy="44" r="2.2"/></g></svg>`;
 }
 
+function iconSnowShowers() {
+  return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 30h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#7f97c4" stroke-width="2" stroke-linecap="round"><path d="M24 42v8M20 46h8M44 48v8M40 52h8"/></g></svg>`;
+}
+
 function iconStorm() {
   return `<svg viewBox="0 0 64 64"><path fill="#6d7c90" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><path fill="#e39b2b" d="M34 32l-8 12h7l-3 10 12-14h-7z"/></svg>`;
+}
+
+function iconUnknown() {
+  return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="16" fill="none" stroke="#8ea0b5" stroke-width="3"/><path fill="#8ea0b5" d="M29 42h6v6h-6zM30 18h4c4 0 7 2.5 7 6.5 0 3-2 5-4.5 6.2L34 33h-4v-2.5l2.2-1.2C34.8 28 36 26.8 36 24.8c0-2-1.4-3.3-3.6-3.3-2 0-3.4 1.2-3.6 3.2h-4.2C25 20.2 27.6 18 30 18z"/></svg>`;
 }
 
 function weekdayName(isoDate) {
