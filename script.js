@@ -7,6 +7,8 @@ const FORECAST_QUERY =
   "&timezone=auto&forecast_days=7";
 
 const CACHE_MAX_AGE_MS = 30 * 60 * 1000;
+const UNIT_KEY = "temperature-unit";
+const RECENT_KEY = "recent-cities";
 
 const WEATHER_GROUPS = [
   { codes: [0], label: "صاف", icon: iconClear },
@@ -24,6 +26,8 @@ const WEATHER_GROUPS = [
 const form = document.querySelector("#search-form");
 const cityInput = document.querySelector("#city");
 const searchButton = document.querySelector("#search-button");
+const unitButton = document.querySelector("#unit-button");
+const recentBox = document.querySelector("#recent");
 const statusBox = document.querySelector("#status");
 const placesBox = document.querySelector("#places");
 const weatherBox = document.querySelector("#weather");
@@ -32,6 +36,12 @@ let searchController = null;
 let forecastController = null;
 let places = [];
 let activePlaceId = null;
+let busy = false;
+let temperatureUnit = loadUnit();
+let shownPlace = null;
+let shownData = null;
+let shownSavedAt = null;
+let shownStale = false;
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -40,10 +50,27 @@ form.addEventListener("submit", (event) => {
 
 placesBox.addEventListener("click", (event) => {
   const button = event.target.closest(".place");
-  if (!button) return;
+  if (!button || busy) return;
   const place = places.find((item) => String(item.id) === button.dataset.id);
   if (place) loadForecast(place);
 });
+
+unitButton.addEventListener("click", () => {
+  temperatureUnit = temperatureUnit === "celsius" ? "fahrenheit" : "celsius";
+  saveUnit(temperatureUnit);
+  syncUnitButton();
+  if (shownData) paintShown();
+});
+
+recentBox.addEventListener("click", (event) => {
+  const button = event.target.closest(".recent-city");
+  if (!button || busy) return;
+  const place = readRecent().find((item) => cacheKey(item) === button.dataset.key);
+  if (place) loadForecast(place);
+});
+
+syncUnitButton();
+renderRecent();
 
 async function searchCity(rawName) {
   const name = rawName.trim();
@@ -131,17 +158,34 @@ async function loadForecast(place) {
     hideStatus();
   } catch (error) {
     if (error.name === "AbortError") return;
-    showStatus("دریافت وضعیت هوا ناموفق بود.", "error");
-    showEmpty("وضعیت هوا دریافت نشد.");
+    const stored = readCache(place);
+    if (stored) {
+      showForecast(place, stored.data, stored.savedAt, true);
+      showStatus("ارتباط با سرویس هوا برقرار نشد.", "error");
+      return;
+    }
+    showStatus("ارتباط با سرویس هوا برقرار نشد.", "error");
+    showEmpty("دریافت اطلاعات ممکن نشد.");
   } finally {
     if (!forecastController.signal.aborted) setBusy(false);
   }
 }
 
-function showForecast(place, data, savedAt) {
-  weatherBox.innerHTML = renderWeather(place, data, savedAt);
+function showForecast(place, data, savedAt, stale = false) {
+  shownPlace = place;
+  shownData = data;
+  shownSavedAt = savedAt || null;
+  shownStale = stale;
+  paintShown();
+  rememberCity(place);
+}
+
+function paintShown() {
+  if (!shownData) return;
+  const view = displayTemperatures(shownData);
+  weatherBox.innerHTML = renderWeather(shownPlace, view, shownSavedAt, shownStale);
   // رنگ روز و شب فقط با گذاشتن یا برداشتن همین کلاس روی کارت عوض می‌شود.
-  weatherBox.querySelector(".current").classList.toggle("night", data.current?.is_day === 0);
+  weatherBox.querySelector(".current").classList.toggle("night", shownData.current?.is_day === 0);
 }
 
 function cacheKey(place) {
@@ -150,18 +194,24 @@ function cacheKey(place) {
   return `weather:${latitude},${longitude}`;
 }
 
-function readFreshCache(place) {
+function readCache(place) {
   try {
     const raw = localStorage.getItem(cacheKey(place));
     if (!raw) return null;
     const stored = JSON.parse(raw);
     if (!stored || typeof stored.savedAt !== "number" || !stored.data) return null;
-    const age = Date.now() - stored.savedAt;
-    if (age < 0 || age >= CACHE_MAX_AGE_MS) return null;
     return stored;
   } catch {
     return null;
   }
+}
+
+function readFreshCache(place) {
+  const stored = readCache(place);
+  if (!stored) return null;
+  const age = Date.now() - stored.savedAt;
+  if (age < 0 || age >= CACHE_MAX_AGE_MS) return null;
+  return stored;
 }
 
 function writeCache(place, data) {
@@ -202,11 +252,15 @@ function clearPlaceList() {
   placesBox.innerHTML = "";
 }
 
-function renderWeather(place, data, savedAt) {
+function renderWeather(place, data, savedAt, stale) {
   const current = data.current;
   const units = data.current_units;
   const weather = weatherFor(current.weather_code);
-  const note = savedAt ? `<p class="cache-note">${cacheNote(savedAt)}</p>` : "";
+  const note = stale
+    ? `<p class="stale-badge">دادهٔ قدیمی</p>`
+    : savedAt
+      ? `<p class="cache-note">${cacheNote(savedAt)}</p>`
+      : "";
 
   return `
     ${note}
@@ -344,7 +398,97 @@ function showEmpty(message) {
   weatherBox.innerHTML = `<div class="empty"><p>${escapeHtml(message)}</p></div>`;
 }
 
-function setBusy(busy) {
-  searchButton.disabled = busy;
-  searchButton.textContent = busy ? "لطفاً صبر کنید" : "جستجو";
+function setBusy(isBusy) {
+  busy = isBusy;
+  searchButton.disabled = isBusy;
+  searchButton.textContent = isBusy ? "لطفاً صبر کنید" : "جستجو";
+}
+
+function loadUnit() {
+  try {
+    return localStorage.getItem(UNIT_KEY) === "fahrenheit" ? "fahrenheit" : "celsius";
+  } catch {
+    return "celsius";
+  }
+}
+
+function saveUnit(unit) {
+  try {
+    localStorage.setItem(UNIT_KEY, unit);
+  } catch {
+    // انتخاب یکا فقط تا بستن صفحه می‌ماند.
+  }
+}
+
+function syncUnitButton() {
+  unitButton.textContent = temperatureUnit === "fahrenheit" ? "نمایش به سلسیوس" : "نمایش به فارنهایت";
+}
+
+function celsiusToFahrenheit(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return value;
+  return (Number(value) * 9) / 5 + 32;
+}
+
+function displayTemperatures(data) {
+  if (temperatureUnit !== "fahrenheit") return data;
+  const view = structuredClone(data);
+  view.current.temperature_2m = celsiusToFahrenheit(view.current.temperature_2m);
+  view.current.apparent_temperature = celsiusToFahrenheit(view.current.apparent_temperature);
+  view.current_units.temperature_2m = "°F";
+  view.current_units.apparent_temperature = "°F";
+  view.daily.temperature_2m_max = view.daily.temperature_2m_max.map(celsiusToFahrenheit);
+  view.daily.temperature_2m_min = view.daily.temperature_2m_min.map(celsiusToFahrenheit);
+  view.daily_units.temperature_2m_max = "°F";
+  view.daily_units.temperature_2m_min = "°F";
+  return view;
+}
+
+function readRecent() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(stored) ? stored.slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberCity(place) {
+  const entry = {
+    id: place.id,
+    name: place.name,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    country: place.country || "",
+    admin1: place.admin1 || "",
+  };
+  const key = cacheKey(entry);
+  const next = [entry, ...readRecent().filter((item) => cacheKey(item) !== key)].slice(0, 5);
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    // فهرست شهرها بدون ذخیره هم در همین بازدید دیده می‌شود.
+  }
+  renderRecent(next);
+}
+
+function renderRecent(list = readRecent()) {
+  if (!list.length) {
+    recentBox.hidden = true;
+    recentBox.innerHTML = "";
+    return;
+  }
+  recentBox.hidden = false;
+  recentBox.innerHTML = `
+    <p class="recent-hint">شهرهای دیده‌شده</p>
+    <div class="recent-list">
+      ${list
+        .map(
+          (place) => `<button class="recent-city" type="button" data-key="${escapeHtml(cacheKey(place))}">
+        <span>${escapeHtml(place.name)}</span>
+        <small>${escapeHtml([place.admin1, place.country].filter(Boolean).join("، "))}</small>
+      </button>`
+        )
+        .join("")}
+    </div>
+  `;
 }

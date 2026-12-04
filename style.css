@@ -113,6 +113,62 @@ button,
   opacity: 0.7;
 }
 
+.tools {
+  margin-top: 12px;
+}
+
+#unit-button {
+  height: 44px;
+  padding: 0 16px;
+  color: var(--accent);
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.recent {
+  margin-top: 16px;
+}
+
+.recent-hint {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+
+.recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recent-city {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  color: var(--ink);
+  text-align: right;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.recent-city small {
+  color: var(--muted);
+}
+
+.stale-badge {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  color: var(--danger);
+  font-weight: 700;
+  background: var(--danger-bg);
+  border-radius: 999px;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
