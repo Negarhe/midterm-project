@@ -43,11 +43,13 @@ let shownData = null;
 let shownSavedAt = null;
 let shownStale = false;
 
+// ارسال فرم را بدون بارگذاری دوبارهٔ صفحه به جست‌وجوی شهر وصل می‌کند.
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   searchCity(cityInput.value);
 });
 
+// با کلیک روی یکی از شهرهای هم‌نام، پیش‌بینی همان شهر را می‌گیرد.
 placesBox.addEventListener("click", (event) => {
   const button = event.target.closest(".place");
   if (!button || busy) return;
@@ -55,6 +57,7 @@ placesBox.addEventListener("click", (event) => {
   if (place) loadForecast(place);
 });
 
+// یکای دما را عوض می‌کند و همان داده را بدون درخواست تازه دوباره نشان می‌دهد.
 unitButton.addEventListener("click", () => {
   temperatureUnit = temperatureUnit === "celsius" ? "fahrenheit" : "celsius";
   saveUnit(temperatureUnit);
@@ -62,6 +65,7 @@ unitButton.addEventListener("click", () => {
   if (shownData) paintShown();
 });
 
+// شهر دیده‌شده را بدون مراجعهٔ دوباره به سرویس مکان‌یابی باز می‌کند.
 recentBox.addEventListener("click", (event) => {
   const button = event.target.closest(".recent-city");
   if (!button || busy) return;
@@ -72,6 +76,7 @@ recentBox.addEventListener("click", (event) => {
 syncUnitButton();
 renderRecent();
 
+// نام شهر را به سرویس مکان‌یابی می‌فرستد و نتیجه را برای انتخاب یا نمایش هوا آماده می‌کند.
 async function searchCity(rawName) {
   const name = rawName.trim();
   if (!name) {
@@ -127,6 +132,7 @@ async function searchCity(rawName) {
   }
 }
 
+// پیش‌بینی یک شهر را از حافظهٔ تازه می‌خواند و اگر نباشد از سرویس هوا می‌گیرد.
 async function loadForecast(place) {
   forecastController?.abort();
   forecastController = new AbortController();
@@ -171,6 +177,7 @@ async function loadForecast(place) {
   }
 }
 
+// دادهٔ نمایش‌داده‌شده را نگه می‌دارد، کارت را می‌کشد و شهر را به فهرست اخیر اضافه می‌کند.
 function showForecast(place, data, savedAt, stale = false) {
   shownPlace = place;
   shownData = data;
@@ -180,6 +187,7 @@ function showForecast(place, data, savedAt, stale = false) {
   rememberCity(place);
 }
 
+// کارت هوا را با یکای انتخاب‌شده روی صفحه می‌نویسد.
 function paintShown() {
   if (!shownData) return;
   const view = displayTemperatures(shownData);
@@ -188,12 +196,14 @@ function paintShown() {
   weatherBox.querySelector(".current").classList.toggle("night", shownData.current?.is_day === 0);
 }
 
+// کلید حافظه را از مختصات شهر می‌سازد تا نام فارسی و انگلیسی یک شهر مشترک بمانند.
 function cacheKey(place) {
   const latitude = Number(place.latitude).toFixed(4);
   const longitude = Number(place.longitude).toFixed(4);
   return `weather:${latitude},${longitude}`;
 }
 
+// پیش‌بینی ذخیره‌شدهٔ این شهر را برمی‌گرداند، حتی اگر از سی دقیقه گذشته باشد.
 function readCache(place) {
   try {
     const raw = localStorage.getItem(cacheKey(place));
@@ -206,6 +216,7 @@ function readCache(place) {
   }
 }
 
+// فقط پیش‌بینی تازه‌تر از سی دقیقه را برمی‌گرداند.
 function readFreshCache(place) {
   const stored = readCache(place);
   if (!stored) return null;
@@ -214,6 +225,7 @@ function readFreshCache(place) {
   return stored;
 }
 
+// پاسخ پیش‌بینی و زمان ذخیره را در حافظهٔ مرورگر می‌نویسد.
 function writeCache(place, data) {
   try {
     localStorage.setItem(cacheKey(place), JSON.stringify({ savedAt: Date.now(), data }));
@@ -222,12 +234,14 @@ function writeCache(place, data) {
   }
 }
 
+// جملهٔ آمدن داده از حافظهٔ موقت را همراه با فاصلهٔ زمانی می‌سازد.
 function cacheNote(savedAt) {
   const minutes = Math.floor((Date.now() - savedAt) / 60000);
   const when = minutes < 1 ? "کمتر از یک دقیقه پیش" : `${formatNumber(minutes)} دقیقه پیش`;
   return `این داده از حافظهٔ موقت آمده و ${when} گرفته شده است.`;
 }
 
+// فهرست شهرهای هم‌نام را برای انتخاب کاربر نشان می‌دهد.
 function renderPlaces(list) {
   placesBox.hidden = false;
   const cards = list
@@ -247,11 +261,13 @@ function renderPlaces(list) {
   `;
 }
 
+// فهرست انتخاب شهر را پنهان و خالی می‌کند.
 function clearPlaceList() {
   placesBox.hidden = true;
   placesBox.innerHTML = "";
 }
 
+// متن کارت هوای فعلی و پیش‌بینی هفت روز را می‌سازد.
 function renderWeather(place, data, savedAt, stale) {
   const current = data.current;
   const units = data.current_units;
@@ -287,6 +303,7 @@ function renderWeather(place, data, savedAt, stale) {
   `;
 }
 
+// هفت کارت روز را از آرایه‌های موازی پاسخ سرویس می‌سازد.
 function renderDays(daily, units) {
   // بخش daily آرایه‌ای از روزها نیست؛ هر فیلد یک آرایه است و اندیس مشترک، یک روز را می‌سازد.
   return daily.time
@@ -306,60 +323,74 @@ function renderDays(daily, units) {
     .join("");
 }
 
+// کد هوا را به برچسب فارسی و آیکون همان گروه تبدیل می‌کند.
 function weatherFor(code) {
   const group = WEATHER_GROUPS.find((item) => item.codes.includes(Number(code)));
   if (!group) return { label: "نامشخص", icon: iconUnknown() };
   return { label: group.label, icon: group.icon() };
 }
 
+// آیکون هوای صاف را برمی‌گرداند.
 function iconClear() {
   return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="11" fill="#e39b2b"/><g stroke="#e39b2b" stroke-width="3" stroke-linecap="round"><path d="M32 8v7M32 49v7M8 32h7M49 32h7M14.5 14.5l5 5M44.5 44.5l5 5M49.5 14.5l-5 5M19.5 44.5l-5 5"/></g></svg>`;
 }
 
+// آیکون هوای کمی ابری را برمی‌گرداند.
 function iconPartly() {
   return `<svg viewBox="0 0 64 64"><circle cx="24" cy="22" r="9" fill="#e39b2b"/><path fill="#8ea0b5" d="M22 40h26a10 10 0 0 0 1-20 14 14 0 0 0-27 4 8 8 0 0 0 0 16z"/></svg>`;
 }
 
+// آیکون هوای ابری را برمی‌گرداند.
 function iconCloud() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M18 46h30a12 12 0 0 0 1-24 16 16 0 0 0-31 5 10 10 0 0 0 0 19z"/></svg>`;
 }
 
+// آیکون مه را برمی‌گرداند.
 function iconFog() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M18 30h28a10 10 0 0 0 1-20 14 14 0 0 0-27 4 8 8 0 0 0-2 16z"/><g stroke="#8ea0b5" stroke-width="3" stroke-linecap="round"><path d="M14 40h36M18 48h28M22 56h20"/></g></svg>`;
 }
 
+// آیکون نم‌نم باران را برمی‌گرداند.
 function iconDrizzle() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 34h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#7eafd0" stroke-width="2.5" stroke-linecap="round"><path d="M24 42v5M34 44v5M44 42v5"/></g></svg>`;
 }
 
+// آیکون باران را برمی‌گرداند.
 function iconRain() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 34h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#3d7ea6" stroke-width="3" stroke-linecap="round"><path d="M24 40l-3 8M34 40l-3 8M44 40l-3 8"/></g></svg>`;
 }
 
+// آیکون رگبار باران را برمی‌گرداند.
 function iconShowers() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#2f6f98" stroke-width="3.5" stroke-linecap="round"><path d="M20 40l-4 10M32 40l-4 10M44 40l-4 10"/></g></svg>`;
 }
 
+// آیکون برف را برمی‌گرداند.
 function iconSnow() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g fill="#7f97c4"><circle cx="24" cy="44" r="2.2"/><circle cx="34" cy="50" r="2.2"/><circle cx="44" cy="44" r="2.2"/></g></svg>`;
 }
 
+// آیکون رگبار برف را برمی‌گرداند.
 function iconSnowShowers() {
   return `<svg viewBox="0 0 64 64"><path fill="#8ea0b5" d="M16 30h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><g stroke="#7f97c4" stroke-width="2" stroke-linecap="round"><path d="M24 42v8M20 46h8M44 48v8M40 52h8"/></g></svg>`;
 }
 
+// آیکون رعد و برق را برمی‌گرداند.
 function iconStorm() {
   return `<svg viewBox="0 0 64 64"><path fill="#6d7c90" d="M16 32h30a11 11 0 0 0 1-22 15 15 0 0 0-29 5 9 9 0 0 0-2 17z"/><path fill="#e39b2b" d="M34 32l-8 12h7l-3 10 12-14h-7z"/></svg>`;
 }
 
+// آیکون وضعیت نامشخص را برمی‌گرداند.
 function iconUnknown() {
   return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="16" fill="none" stroke="#8ea0b5" stroke-width="3"/><path fill="#8ea0b5" d="M29 42h6v6h-6zM30 18h4c4 0 7 2.5 7 6.5 0 3-2 5-4.5 6.2L34 33h-4v-2.5l2.2-1.2C34.8 28 36 26.8 36 24.8c0-2-1.4-3.3-3.6-3.3-2 0-3.4 1.2-3.6 3.2h-4.2C25 20.2 27.6 18 30 18z"/></svg>`;
 }
 
+// تاریخ را به نام روز هفتهٔ فارسی تبدیل می‌کند.
 function weekdayName(isoDate) {
   return new Date(isoDate).toLocaleDateString("fa-IR", { weekday: "long" });
 }
 
+// عدد را با رقم فارسی نشان می‌دهد.
 function formatNumber(value, digits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
   return Number(value).toLocaleString("fa-IR", {
@@ -368,6 +399,7 @@ function formatNumber(value, digits = 0) {
   });
 }
 
+// عدد و یکا را در یک قطعه می‌گذارد تا یکا سمت درست عدد بماند.
 function formatMeasure(value, unit, digits = 0) {
   const number = formatNumber(value, digits);
   const safeUnit = escapeHtml(unit ?? "");
@@ -375,6 +407,7 @@ function formatMeasure(value, unit, digits = 0) {
   return `<span class="measure${tight ? " is-tight" : ""}"><span class="measure-value">${number}</span><span class="measure-unit" dir="ltr">${safeUnit}</span></span>`;
 }
 
+// نویسه‌های خاص را بی‌اثر می‌کند تا متن شهر داخل صفحه اجرا نشود.
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -383,27 +416,32 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
+// پیام وضعیت را با نوع خطا یا اطلاع روی صفحه نشان می‌دهد.
 function showStatus(message, type) {
   statusBox.hidden = false;
   statusBox.className = `status ${type}`;
   statusBox.textContent = message;
 }
 
+// پیام وضعیت را پنهان می‌کند.
 function hideStatus() {
   statusBox.hidden = true;
   statusBox.textContent = "";
 }
 
+// به‌جای کارت هوا، پیام خالی نشان می‌دهد.
 function showEmpty(message) {
   weatherBox.innerHTML = `<div class="empty"><p>${escapeHtml(message)}</p></div>`;
 }
 
+// هنگام انتظار، دکمهٔ جستجو را غیرفعال می‌کند و متنش را عوض می‌کند.
 function setBusy(isBusy) {
   busy = isBusy;
   searchButton.disabled = isBusy;
   searchButton.textContent = isBusy ? "لطفاً صبر کنید" : "جستجو";
 }
 
+// یکای دمای ذخیره‌شده را می‌خواند و اگر نباشد سلسیوس را برمی‌گرداند.
 function loadUnit() {
   try {
     return localStorage.getItem(UNIT_KEY) === "fahrenheit" ? "fahrenheit" : "celsius";
@@ -412,6 +450,7 @@ function loadUnit() {
   }
 }
 
+// یکای انتخاب‌شده را برای بازدید بعدی نگه می‌دارد.
 function saveUnit(unit) {
   try {
     localStorage.setItem(UNIT_KEY, unit);
@@ -420,15 +459,18 @@ function saveUnit(unit) {
   }
 }
 
+// متن دکمهٔ یکا را با انتخاب فعلی هماهنگ می‌کند.
 function syncUnitButton() {
   unitButton.textContent = temperatureUnit === "fahrenheit" ? "نمایش به سلسیوس" : "نمایش به فارنهایت";
 }
 
+// دما را از سلسیوس به فارنهایت تبدیل می‌کند.
 function celsiusToFahrenheit(value) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return value;
   return (Number(value) * 9) / 5 + 32;
 }
 
+// اگر یکا فارنهایت باشد، فقط دماها را روی یک نسخهٔ جدا تبدیل می‌کند.
 function displayTemperatures(data) {
   if (temperatureUnit !== "fahrenheit") return data;
   const view = structuredClone(data);
@@ -443,6 +485,7 @@ function displayTemperatures(data) {
   return view;
 }
 
+// حداکثر پنج شهر دیده‌شده را از حافظه می‌خواند.
 function readRecent() {
   try {
     const stored = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
@@ -452,6 +495,7 @@ function readRecent() {
   }
 }
 
+// شهر فعلی را در ابتدای فهرست شهرهای اخیر می‌گذارد و فهرست را به پنج شهر محدود می‌کند.
 function rememberCity(place) {
   const entry = {
     id: place.id,
@@ -471,6 +515,7 @@ function rememberCity(place) {
   renderRecent(next);
 }
 
+// دکمه‌های شهرهای دیده‌شده را زیر فرم جستجو نشان می‌دهد.
 function renderRecent(list = readRecent()) {
   if (!list.length) {
     recentBox.hidden = true;

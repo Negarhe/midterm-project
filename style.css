@@ -1,3 +1,4 @@
+/* رنگ‌ها و سایه‌های مشترک همهٔ صفحه */
 :root {
   --bg: #f3efe6;
   --ink: #1c2430;
@@ -13,10 +14,12 @@
   --danger-bg: #fbf1ee;
 }
 
+/* اندازهٔ عنصرها را با احتساب حاشیه حساب می‌کند */
 * {
   box-sizing: border-box;
 }
 
+/* زمینه، رنگ متن و قلم کل صفحه */
 body {
   margin: 0;
   min-height: 100vh;
@@ -28,12 +31,14 @@ body {
     var(--bg);
 }
 
+/* عرض محتوا را محدود می‌کند و آن را در وسط صفحه می‌گذارد */
 .page {
   width: min(980px, calc(100% - 32px));
   margin: 0 auto;
   padding: 48px 0 24px;
 }
 
+/* برچسب کوچک بالای عنوان */
 .eyebrow {
   margin: 0 0 8px;
   color: var(--accent);
@@ -41,6 +46,7 @@ body {
   font-weight: 700;
 }
 
+/* عنوان اصلی صفحه */
 h1 {
   margin: 0;
   font-size: clamp(2rem, 5vw, 3.1rem);
@@ -48,6 +54,7 @@ h1 {
   font-weight: 800;
 }
 
+/* توضیح کوتاه زیر عنوان */
 .lead {
   max-width: 38rem;
   margin: 12px 0 0;
@@ -56,27 +63,32 @@ h1 {
   line-height: 1.9;
 }
 
+/* فاصلهٔ فرم جستجو از عنوان */
 .search {
   margin-top: 28px;
 }
 
+/* برچسب فیلد نام شهر */
 .search label {
   display: block;
   margin-bottom: 8px;
   font-weight: 700;
 }
 
+/* ورودی و دکمهٔ جستجو را در یک ردیف می‌چیند */
 .search-row {
   display: flex;
   gap: 10px;
 }
 
+/* قلم کنترل‌ها را با قلم صفحه یکی می‌کند */
 input,
 button,
 .place {
   font: inherit;
 }
 
+/* جعبهٔ وارد کردن نام شهر */
 input {
   flex: 1;
   min-width: 0;
@@ -89,15 +101,18 @@ input {
   box-shadow: var(--shadow);
 }
 
+/* رنگ متن راهنمای داخل جعبه */
 input::placeholder {
   color: var(--muted);
 }
 
+/* نشانگر دست را روی دکمه‌های قابل کلیک می‌گذارد */
 button,
 .place {
   cursor: pointer;
 }
 
+/* ظاهر دکمهٔ جستجو */
 #search-button {
   height: 52px;
   padding: 0 22px;
@@ -108,15 +123,18 @@ button,
   font-weight: 700;
 }
 
+/* دکمهٔ جستجو را در زمان انتظار کم‌رنگ و غیرقابل کلیک نشان می‌دهد */
 #search-button:disabled {
   cursor: wait;
   opacity: 0.7;
 }
 
+/* فاصلهٔ دکمهٔ تعویض یکای دما */
 .tools {
   margin-top: 12px;
 }
 
+/* ظاهر دکمهٔ سلسیوس و فارنهایت */
 #unit-button {
   height: 44px;
   padding: 0 16px;
@@ -127,21 +145,25 @@ button,
   font-weight: 700;
 }
 
+/* فاصلهٔ بخش شهرهای اخیر از فرم */
 .recent {
   margin-top: 16px;
 }
 
+/* عنوان فهرست شهرهای دیده‌شده */
 .recent-hint {
   margin: 0 0 10px;
   font-weight: 700;
 }
 
+/* دکمه‌های شهرهای اخیر را کنار هم و در چند ردیف می‌چیند */
 .recent-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+/* دکمهٔ یک شهر که قبلاً دیده شده */
 .recent-city {
   display: inline-flex;
   flex-direction: column;
@@ -155,10 +177,12 @@ button,
   border-radius: 16px;
 }
 
+/* استان و کشور زیر نام شهر اخیر */
 .recent-city small {
   color: var(--muted);
 }
 
+/* نشان «دادهٔ قدیمی» وقتی ارتباط قطع است و دادهٔ ذخیره‌شده نشان داده می‌شود */
 .stale-badge {
   display: inline-block;
   margin: 0 0 12px;
@@ -169,11 +193,13 @@ button,
   border-radius: 999px;
 }
 
+/* حلقهٔ تمرکز را برای حرکت با صفحه‌کلید مشخص می‌کند */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
+/* جعبهٔ پیام وضعیت جستجو و دریافت هوا */
 .status {
   margin: 16px 0 0;
   padding: 12px 14px;
@@ -181,31 +207,37 @@ button,
   line-height: 1.8;
 }
 
+/* رنگ پیام خطا */
 .status.error {
   color: var(--danger);
   background: var(--danger-bg);
 }
 
+/* رنگ پیام در حال انجام کار */
 .status.info {
   color: var(--ink);
   background: color-mix(in srgb, var(--card) 86%, var(--accent));
 }
 
+/* فاصلهٔ فهرست شهرهای هم‌نام */
 .places {
   margin-top: 16px;
 }
 
+/* راهنمایی که کاربر باید یکی از شهرها را انتخاب کند */
 .places-hint {
   margin: 0 0 10px;
   font-weight: 700;
 }
 
+/* دکمه‌های نتیجهٔ جستجو را کنار هم می‌چیند */
 .place-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+/* دکمهٔ یک شهر از نتیجهٔ جستجو، با نام و استان و کشور */
 .place {
   display: inline-flex;
   flex-direction: column;
@@ -219,25 +251,30 @@ button,
   border-radius: 16px;
 }
 
+/* متن استان و کشور زیر نام شهر */
 .place small {
   color: var(--muted);
 }
 
+/* شهری که کاربر انتخاب کرده را برجسته می‌کند */
 .place.active {
   color: var(--accent-ink);
   background: var(--accent);
   border-color: var(--accent);
 }
 
+/* متن فرعی شهر انتخاب‌شده را خوانا نگه می‌دارد */
 .place.active small {
   color: inherit;
   opacity: 0.85;
 }
 
+/* فاصلهٔ بخش نمایش هوا از بقیهٔ صفحه */
 .weather {
   margin-top: 22px;
 }
 
+/* توضیح اینکه داده از حافظهٔ موقت آمده و چند دقیقه پیش گرفته شده */
 .cache-note {
   margin: 0 0 12px;
   padding: 12px 14px;
@@ -246,6 +283,7 @@ button,
   border-radius: 12px;
 }
 
+/* جعبهٔ حالتی که هنوز هوایی برای نمایش نیست */
 .empty {
   padding: 28px;
   background: var(--card);
@@ -254,16 +292,19 @@ button,
   box-shadow: var(--shadow);
 }
 
+/* متن داخل حالت خالی */
 .empty p {
   margin: 0;
   color: var(--muted);
   line-height: 1.9;
 }
 
+/* فاصلهٔ خط دوم حالت خالی */
 .empty p + p {
   margin-top: 4px;
 }
 
+/* کارت هوای فعلی در روز: زمینهٔ روشن */
 .current {
   padding: 26px;
   color: var(--ink);
@@ -274,6 +315,7 @@ button,
   box-shadow: var(--shadow);
 }
 
+/* با افزودن کلاس night، همان کارت به زمینهٔ شب تغییر می‌کند */
 .current.night {
   color: #f4f7fb;
   background:
@@ -281,22 +323,26 @@ button,
   border-color: #31445f;
 }
 
+/* متن‌های کم‌رنگ کارت را در شب روشن‌تر می‌کند */
 .current.night .place-meta,
 .current.night .stats dt {
   color: #c5d2e4;
 }
 
+/* پس‌زمینهٔ آیکون و خانه‌های آمار را در شب تیره نگه می‌دارد */
 .current.night .glyph,
 .current.night .stats > div {
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* آیکون، نام شهر و دمای درشت را در یک ردیف می‌چیند */
 .current-main {
   display: flex;
   align-items: center;
   gap: 18px;
 }
 
+/* قاب آیکون وضعیت هوای فعلی */
 .glyph {
   display: grid;
   place-items: center;
@@ -307,6 +353,7 @@ button,
   background: color-mix(in srgb, var(--bg) 70%, var(--card));
 }
 
+/* اندازهٔ پیش‌فرض تصویر وضعیت هوا */
 .glyph svg,
 .day-icon svg {
   width: 72px;
@@ -314,16 +361,19 @@ button,
   display: block;
 }
 
+/* ستون نام شهر و توصیف هوا */
 .current-copy {
   min-width: 0;
 }
 
+/* نام شهر روی کارت فعلی */
 .place-name {
   margin: 0;
   font-size: 1.7rem;
   font-weight: 800;
 }
 
+/* کشور و سایر متن‌های کم‌رنگ کارت */
 .place-meta,
 .updated {
   margin: 4px 0 0;
@@ -331,6 +381,7 @@ button,
   line-height: 1.7;
 }
 
+/* دمای درشت همین لحظه؛ در چیدمان راست‌به‌چپ به سمت انتهای ردیف می‌رود */
 .temp {
   margin: 0;
   margin-inline-start: auto;
@@ -340,6 +391,7 @@ button,
   letter-spacing: -0.04em;
 }
 
+/* عدد و یکا را به ترتیب خواندن، اول عدد و بعد یکا، کنار هم نگه می‌دارد */
 .measure {
   display: inline-flex;
   direction: ltr;
@@ -349,27 +401,32 @@ button,
   unicode-bidi: isolate;
 }
 
+/* درجه و درصد را بدون فاصله به عدد می‌چسباند */
 .measure.is-tight {
   gap: 0;
 }
 
+/* جهت یکا را ثابت نگه می‌دارد تا درجه و درصد برعکس نشوند */
 .measure-unit {
   direction: ltr;
   unicode-bidi: isolate;
 }
 
+/* یکای کنار دمای درشت را کوچک‌تر می‌کند */
 .temp .measure-unit {
   font-size: 0.42em;
   font-weight: 700;
   letter-spacing: 0;
 }
 
+/* توصیف فارسی وضعیت هوا */
 .condition {
   margin: 8px 0 0;
   font-size: 1.15rem;
   font-weight: 700;
 }
 
+/* سه آمار دمای احساس‌شده، رطوبت و باد را در یک ردیف می‌چیند */
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -378,17 +435,20 @@ button,
   padding: 0;
 }
 
+/* پس‌زمینهٔ هر خانهٔ آمار */
 .stats > div {
   padding: 12px 14px;
   background: color-mix(in srgb, var(--bg) 72%, var(--card));
   border-radius: 16px;
 }
 
+/* عنوان هر آمار */
 .stats dt {
   color: var(--muted);
   font-size: 0.86rem;
 }
 
+/* مقدار هر آمار را در یک ردیف نشان می‌دهد */
 .stats dd {
   display: flex;
   justify-content: flex-end;
@@ -397,25 +457,30 @@ button,
   font-weight: 700;
 }
 
+/* عدد داخل خانهٔ آمار را تمام‌عرض می‌کند */
 .stats .measure {
   width: 100%;
 }
 
+/* فاصلهٔ بخش پیش‌بینی هفت روز */
 .forecast {
   margin-top: 18px;
 }
 
+/* عنوان بخش پیش‌بینی */
 .forecast h2 {
   margin: 0 0 12px;
   font-size: 1.2rem;
 }
 
+/* در صفحهٔ پهن، هفت روز را در یک ردیف و بدون نوار افقی نشان می‌دهد */
 .days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
 }
 
+/* کارت یک روز از پیش‌بینی */
 .day {
   min-width: 0;
   padding: 12px 6px;
@@ -427,10 +492,12 @@ button,
   box-shadow: var(--shadow);
 }
 
+/* کارت امروز را با رنگ حاشیه جدا می‌کند */
 .day.is-today {
   border-color: var(--accent);
 }
 
+/* نام روز روی کارت پیش‌بینی */
 .day-name {
   margin: 0;
   font-size: 0.82rem;
@@ -438,12 +505,14 @@ button,
   line-height: 1.5;
 }
 
+/* آیکون کارت روز را کوچک‌تر از آیکون هوای فعلی می‌کند */
 .day-icon svg {
   width: 42px;
   height: 42px;
   margin: 8px auto;
 }
 
+/* بیشینه، کمینه و احتمال بارش را زیر هم و وسط‌چین می‌چیند */
 .high,
 .low,
 .rain-label {
@@ -457,42 +526,52 @@ button,
   line-height: 1.4;
 }
 
+/* دمای کمینه را کم‌رنگ‌تر از بیشینه نشان می‌دهد */
 .low {
   color: var(--muted);
   font-weight: 500;
 }
 
+/* احتمال بارش را با رنگ باران مشخص می‌کند */
 .rain-label {
   color: var(--rain);
 }
 
+/* در عرض کمتر از ۶۰۰ پیکسل، ردیف‌ها را عمودی می‌چیند تا نوار افقی لازم نشود */
 @media (max-width: 599px) {
+  /* فاصلهٔ بالای صفحه را در نمایش باریک کم می‌کند */
   .page {
     padding-top: 28px;
   }
 
+  /* ورودی و دکمهٔ جستجو را زیر هم می‌گذارد */
   .search-row {
     flex-direction: column;
   }
 
+  /* دکمهٔ جستجو را تمام‌عرض می‌کند */
   #search-button {
     width: 100%;
   }
 
+  /* محتوای کارت فعلی اجازه دارد به ردیف بعد برود */
   .current-main {
     flex-wrap: wrap;
   }
 
+  /* دمای درشت در ردیف خودش از لبه شروع می‌شود */
   .temp {
     margin-inline-start: 0;
   }
 
+  /* قاب آیکون را در صفحهٔ باریک کوچک‌تر می‌کند */
   .glyph,
   .glyph svg {
     width: 72px;
     height: 72px;
   }
 
+  /* آمار و روزهای هفته را هر کدام در یک ستون می‌چیند */
   .stats,
   .days {
     grid-template-columns: 1fr;
